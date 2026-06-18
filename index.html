@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>地理性格类型指标（GPTI）</title>
+<style>
+:root {
+  --teal: #0D9488; --teal-dark: #0F766E; --cyan: #0891B2;
+  --grad-start: #14B8A6; --grad-end: #0E7490;
+  --white: #FFFFFF; --card: #FFFFFF;
+  --text: #1E293B; --text-light: #64748B; --text-muted: #94A3B8;
+  --gold: #F59E0B; --gold-light: #FDE68A;
+  --border: #E2E8F0; --shadow: 0 4px 24px rgba(15,118,110,0.12);
+  --radius: 16px; --radius-sm: 12px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif;
+  background: linear-gradient(180deg, #E0F5F1 0%, #CCEBF0 30%, #D4ECF0 60%, #E8F4F2 100%);
+  background-attachment: fixed;
+  color: var(--text); line-height: 1.65; -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+.container { max-width: 500px; margin:0 auto; padding: 20px 16px 48px; }
+
+/* ---- 封面 ---- */
+.cover {
+  text-align:center; padding:32px 8px 40px;
+  min-height:88vh; display:flex; flex-direction:column; justify-content:center; align-items:center;
+}
+.cover-icon {
+  width: 72px; height: 72px; border-radius: 22px;
+  background: linear-gradient(135deg, var(--grad-start), var(--grad-end));
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom: 24px; box-shadow: 0 8px 28px rgba(13,148,136,0.3);
+}
+.cover-icon svg { width:38px; height:38px; }
+.cover h1 { font-size:26px; font-weight:700; color:var(--text); margin-bottom:6px; letter-spacing:2px; }
+.cover h2 { font-size:13px; font-weight:500; color:var(--text-light); letter-spacing:1px; margin-bottom:28px; }
+.cover-card {
+  background: var(--card); border-radius: var(--radius);
+  padding: 24px 18px; box-shadow: var(--shadow);
+  text-align: left; width: 100%; margin-bottom: 32px;
+}
+.cover-card .cc-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 8px 0; font-size: 14px; color: var(--text-light);
+}
+.cover-card .cc-icon {
+  width: 28px; height: 28px; border-radius: 10px;
+  background: #E0F5F1; display:flex; align-items:center; justify-content:center;
+  flex-shrink: 0; font-size: 14px;
+}
+.cover .begin-btn {
+  display: inline-block; padding: 16px 64px;
+  border: none; border-radius: 50px;
+  background: linear-gradient(135deg, var(--grad-start), var(--grad-end));
+  color: var(--white); font-size: 17px; font-weight: 600;
+  letter-spacing: 4px; cursor: pointer;
+  box-shadow: 0 6px 22px rgba(13,148,136,0.35);
+  transition: all .25s; font-family: inherit; text-decoration: none;
+}
+.cover .begin-btn:active { transform: scale(0.96); opacity:0.9; }
+.cover .hint { font-size:11px; color:var(--text-muted); margin-top:18px; letter-spacing:1px; }
+
+/* ---- 进度条 ---- */
+.progress-wrap {
+  position:sticky; top:0; z-index:100; padding:10px 0 12px;
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+}
+.progress-bar-bg { height:4px; border-radius:2px; background:#D4ECF0; overflow:hidden; }
+.progress-bar-fill { height:4px; border-radius:2px; background:linear-gradient(90deg,var(--grad-start),var(--grad-end)); transition:width .4s ease; }
+.progress-text { font-size:11px; color:var(--text-muted); letter-spacing:1px; text-align:right; margin-top:6px; font-weight:500; }
+
+/* ---- 题目卡片 ---- */
+.question-card {
+  background: var(--card); border-radius: var(--radius);
+  padding: 28px 18px 24px; box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+.q-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.q-num { font-size:12px; color:var(--teal); font-weight:600; letter-spacing:1px; }
+.q-cat {
+  font-size:11px; color:var(--text-muted); letter-spacing:1px;
+  background:#F1F8F7; padding:3px 10px; border-radius:20px;
+}
+.q-divider-line { height:1px; background:var(--border); margin:18px 0; }
+.q-stem { font-size:15px; font-weight:600; color:var(--text); text-align:center; padding:4px 0 12px; line-height:1.6; }
+.q-statements { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:24px; }
+.q-left,.q-right { flex:1; font-size:14px; line-height:1.7; color:var(--text); padding-top:2px; }
+.q-left { text-align:left; } .q-right { text-align:right; }
+.q-vs { width:1px; align-self:stretch; background:linear-gradient(to bottom,transparent,#CCEBF0,transparent); flex-shrink:0; min-height:32px; }
+
+/* ---- 量表 ---- */
+.scale-row { display:flex; align-items:center; justify-content:space-between; padding:4px 0; }
+.scale-dot {
+  width:42px; height:42px; border-radius:50%;
+  border:2px solid #DEEAE7; background:var(--white);
+  cursor:pointer; transition:all .2s; display:flex; align-items:center; justify-content:center;
+}
+.scale-dot:active { transform:scale(1.1); }
+.scale-dot.selected {
+  background: linear-gradient(135deg, var(--grad-start), var(--grad-end));
+  border-color: transparent; box-shadow: 0 4px 14px rgba(13,148,136,0.35);
+}
+.scale-dot.selected::after { content:''; width:10px; height:10px; border-radius:50%; background:var(--white); }
+.scale-neutral {
+  width:34px; height:34px; border-radius:50%;
+  border:2px solid #DEEAE7; background:#F8FBFA;
+  cursor:pointer; transition:all .2s;
+}
+.scale-neutral.selected {
+  background: var(--teal); border-color:var(--teal);
+  box-shadow: 0 4px 14px rgba(13,148,136,0.35);
+}
+.scale-labels {
+  display:flex; justify-content:space-between;
+  font-size:10px; color:var(--text-muted); letter-spacing:0.5px; margin-top:8px; padding:0 1px;
+}
+
+/* ---- 按钮 ---- */
+.btn-row { display:flex; justify-content:space-between; margin-top:12px; gap:12px; }
+.btn {
+  padding: 14px 28px; border-radius: 50px; border:2px solid #DEEAE7;
+  background:var(--white); color:var(--text-light); font-size:15px; font-weight:600;
+  letter-spacing:1px; cursor:pointer; font-family:inherit; transition:all .2s;
+}
+.btn:active { transform:scale(0.97); }
+.btn:disabled { opacity:0.3; pointer-events:none; }
+.btn.primary {
+  background: linear-gradient(135deg, var(--grad-start), var(--grad-end));
+  color: var(--white); border-color: transparent;
+  box-shadow: 0 4px 18px rgba(13,148,136,0.3);
+}
+
+/* ---- 结果页 ---- */
+.result-wrap { display:none; }
+.result-wrap.active { display:block; animation:fadeSlide .5s ease; }
+@keyframes fadeSlide { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+.result-header {
+  text-align:center; padding:20px 0 16px;
+  background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow);
+  margin-bottom: 16px;
+}
+.result-type-badge {
+  display:inline-block; font-size:36px; font-weight:700; letter-spacing:6px;
+  background:linear-gradient(135deg,var(--grad-start),var(--grad-end));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  margin-bottom:4px;
+}
+.result-type-name { font-size:16px; color:var(--text); font-weight:600; letter-spacing:2px; }
+.result-confidence { font-size:11px; color:var(--text-muted); margin-top:4px; }
+
+.dim-card {
+  background:var(--card); border-radius:var(--radius-sm); box-shadow:var(--shadow);
+  padding:18px 16px; margin-bottom:16px;
+}
+.dim-row { display:flex; align-items:center; margin-bottom:10px; gap:8px; }
+.dim-row:last-child { margin-bottom:0; }
+.dim-label-l,.dim-label-r { width:24px; font-size:14px; font-weight:600; color:var(--text); text-align:center; }
+.dim-bar-wrap { flex:1; height:6px; background:#E8F4F2; border-radius:3px; position:relative; }
+.dim-bar-left { height:6px; border-radius:3px 0 0 3px; background:linear-gradient(90deg,var(--grad-start),var(--teal)); position:absolute; left:0; top:0; transition:width .8s; }
+.dim-bar-right { height:6px; border-radius:0 3px 3px 0; background:#C5D9D6; position:absolute; right:0; top:0; transition:width .8s; }
+.dim-marker { position:absolute; top:-6px; width:18px; height:18px; border-radius:50%; background:var(--gold); border:2px solid var(--white); box-shadow:0 2px 8px rgba(245,158,11,0.4); transform:translateX(-50%); transition:left .8s; }
+
+.interp-card {
+  background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow);
+  padding:20px 18px; margin-bottom:14px;
+}
+.interp-card h3 {
+  font-size:15px; color:var(--teal-dark); letter-spacing:1px;
+  margin-bottom:12px; font-weight:700; display:flex; align-items:center; gap:8px;
+}
+.interp-card h3::before { content:''; width:3px; height:18px; border-radius:2px; background:linear-gradient(180deg,var(--grad-start),var(--grad-end)); }
+.interp-card p { font-size:14px; line-height:1.85; color:var(--text-light); margin-bottom:8px; }
+.interp-card p:last-child { margin-bottom:0; }
+
+.geo-card {
+  background:linear-gradient(135deg,#E0F5F1,#D4ECF0);
+  border-radius:var(--radius); padding:20px 18px; margin:16px 0;
+}
+.geo-card .geo-label { font-size:10px; letter-spacing:2px; color:var(--teal); font-weight:600; margin-bottom:10px; }
+.geo-card p { font-size:14px; line-height:1.9; color:#0F4A4A; }
+
+.strengths-weak { display:flex; gap:12px; flex-wrap:wrap; }
+.strengths-weak>div { flex:1; min-width:160px; }
+.strengths-weak h4 { font-size:13px; letter-spacing:1px; color:var(--text); font-weight:600; margin-bottom:8px; }
+.strengths-weak ul { list-style:none; font-size:13px; line-height:2; color:var(--text-light); }
+.strengths-weak ul li::before { content:'· '; color:var(--teal); font-weight:700; }
+
+.restart-btn { text-align:center; margin:28px 0; }
+.restart-btn button {
+  padding:14px 44px; border:none; border-radius:50px;
+  background:var(--white); color:var(--teal); font-size:14px; font-weight:600;
+  letter-spacing:2px; cursor:pointer; font-family:inherit;
+  box-shadow:0 2px 12px rgba(0,0,0,0.06); transition:all .2s;
+}
+.restart-btn button:active { transform:scale(0.96); background:#F8FBFA; }
+
+@media (max-width:380px) {
+  .container { padding:16px 10px 40px; }
+  .scale-dot { width:36px; height:36px; }
+  .scale-neutral { width:30px; height:30px; }
+  .q-left,.q-right { font-size:13px; }
+  .cover h1 { font-size:22px; }
+}
+</style>
+</head>
+<body>
+<div class="container" id="app">
+
+<!-- ====== 封面 ====== -->
+<div id="cover-screen" class="cover">
+  <div class="cover-icon">
+    <svg viewBox="0 0 38 38" fill="none"><circle cx="19" cy="10" r="4" stroke="white" stroke-width="2.5"/><ellipse cx="19" cy="28" rx="12" ry="7" stroke="white" stroke-width="2.5"/><path d="M7 28c0-3 5-5.5 12-5.5s12 2.5 12 5.5" stroke="white" stroke-width="2" stroke-dasharray="3 2"/></svg>
+  </div>
+  <h1>地理性格类型指标</h1>
+  <h2>GPTI · Geographic Personality Type Indicator</h2>
+  <div class="cover-card">
+    <div class="cc-item"><span class="cc-icon">🗺️</span> 30 道题 · 约 6 分钟</div>
+    <div class="cc-item"><span class="cc-icon">🧭</span> 诊断你的地理学习困难根源</div>
+    <div class="cc-item"><span class="cc-icon">📋</span> 没有对错，选最像你的那一边</div>
+  </div>
+  <button class="begin-btn" onclick="startTest()">开 始 测 试</button>
+  <p class="hint">高中生地理学习诊断 · 结果仅本地计算</p>
+</div>
+
+<!-- ====== 题目区 ====== -->
+<div id="test-screen" style="display:none;">
+  <div class="progress-wrap">
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-bar" style="width:0%"></div></div>
+    <div class="progress-text" id="progress-text">1 / 30</div>
+  </div>
+  <div id="question-container"></div>
+  <div class="btn-row">
+    <button class="btn" id="prev-btn" onclick="prevQ()" disabled>上一题</button>
+    <button class="btn primary" id="next-btn" onclick="nextQ()">下一题</button>
+  </div>
+</div>
+
+<!-- ====== 结果页 ====== -->
+<div id="result-screen" class="result-wrap"></div>
+</div>
+
+<script>
+// ====== 题目数据（精简文本版） ======
+const Q = [
+  // 学习动力(5)
+  {id:1,c:'motivation',cl:'学习动力',d:'EI',l:'I',r:'E',rv:false,li:null,
+   t:'学完一个单元后——',a:'自己默默把整章逻辑在脑中过一遍',b:'和同学互相提问，在对话中检验自己懂了没有'},
+  {id:2,c:'motivation',cl:'学习动力',d:'TF',l:'F',r:'T',rv:false,li:null,
+   t:'最初让我喜欢上地理的——',a:'是那些远方的故事——牧民转场、洋流与渔汛、雨林部落的星空',b:'是那些精准的解释——为什么赤道低压带必下雨，为什么季风每年准时来'},
+  {id:3,c:'motivation',cl:'学习动力',d:'SN',l:'N',r:'S',rv:false,li:0,
+   t:'学资源型城市转型时——',a:'最触动我的不是产业数据，而是留守的老人——矿挖完了，年轻人走了，城就空了',b:'最吸引我的是那些一语道破的原理——比如"秘鲁寒流是信风吹走表层海水后深层冷水上泛造成的"'},
+  {id:4,c:'motivation',cl:'学习动力',d:'EI',l:'I',r:'E',rv:false,li:null,
+   t:'遇到不懂的地理问题——',a:'先自己翻课本查资料，琢磨清楚了再找人讨论',b:'第一反应是发微信问班里地理好的同学'},
+  {id:5,c:'motivation',cl:'学习动力',d:'TF',l:'F',r:'T',rv:false,li:1,
+   t:'学到黄土高原水土流失——',a:'脑海里挥之不去的是那里的农民——皱纹里嵌着黄土，一辈子和土地较劲',b:'更想搞清楚每年流失多少吨表土、淤地坝拦截率到底是多少'},
+
+  // 理解方式(8)
+  {id:6,c:'understanding',cl:'理解方式',d:'SN',l:'N',r:'S',rv:false,li:null,
+   t:'学气压带风带时——',a:'先有个大致感觉——热空气上升、冷空气下沉、地球在转——然后再记具体位置',b:'先记住七个气压带六个风带的名称、位置和成因——基础打牢了体系自然就建立起来'},
+  {id:7,c:'understanding',cl:'理解方式',d:'EI',l:'E',r:'I',rv:true,li:null,
+   t:'地理课上小组讨论——',a:'我对这个知识点的理解比独自看书时深得多',b:'常常聊着聊着就跑题了，不如给我安静看书自己消化效率更高'},
+  {id:8,c:'understanding',cl:'理解方式',d:'TF',l:'F',r:'T',rv:false,li:1,
+   t:'学三峡工程时——',a:'印象最深的不是发电量，而是搬迁的移民——祖祖辈辈住的地方说走就走了',b:'更关注装机容量、年发电量和防洪效益这些具体数据'},
+  {id:9,c:'understanding',cl:'理解方式',d:'SN',l:'S',r:'N',rv:true,li:null,
+   t:'看全球洋流分布图时——',a:'第一反应是用不同颜色把暖流寒流分别标注——分类清楚才不乱',b:'先感受洋流运动的整体节奏——低纬向西、中纬向东、高纬绕极——配合得很有节奏'},
+  {id:10,c:'understanding',cl:'理解方式',d:'TF',l:'F',r:'T',rv:false,li:null,
+   t:'学南水北调时——',a:'最触动的是水源区那些搬迁居民——把自己家乡的水送走了，自己也离开了家乡',b:'更关注调水量、工程投资和受水区的缺水缺口这些具体数字'},
+  {id:11,c:'understanding',cl:'理解方式',d:'SN',l:'N',r:'S',rv:false,li:null,
+   t:'学世界气候类型时——',a:'更喜欢感受每种气候的"性格"——地中海慵懒、雨林狂热、温带海洋温吞',b:'更关注判定指标——最冷月均温0℃以上还是以下、年降水800mm这条线怎么画'},
+  {id:12,c:'understanding',cl:'理解方式',d:'EI',l:'I',r:'E',rv:false,li:null,
+   t:'做复杂地理综合题时——',a:'喜欢一个人安静推演——画图、列条件、用排除法，一步步接近答案',b:'旁边有人讨论——"你觉得这条洋流是寒流还是暖流"——聊着聊着思路就清晰了'},
+  {id:13,c:'understanding',cl:'理解方式',d:'JP',l:'P',r:'J',rv:false,li:null,
+   t:'学城市内部空间结构时——',a:'觉得不同城市各有各的布局逻辑——没有哪种绝对正确，各有利弊',b:'更想搞懂三个经典模型——同心圆、扇形、多核心——吃透理论才能套到任何考题'},
+
+  // 记忆与应试(7)
+  {id:14,c:'memory',cl:'记忆与应试',d:'JP',l:'P',r:'J',rv:false,li:null,
+   t:'期末复习地理时——',a:'桌面摊着课本、笔记、手机地图——来回跳着看，各知识点之间的关系更清楚',b:'按章节顺序逐章复习，一章的思维导图没做完绝不开下一章'},
+  {id:15,c:'memory',cl:'记忆与应试',d:'SN',l:'N',r:'S',rv:false,li:null,
+   t:'考试碰到没准备到的综合题——',a:'根据自己的整体理解写出一段逻辑自洽的回答',b:'按课本逻辑逐条作答——得分点踩得准，术语用得对'},
+  {id:16,c:'memory',cl:'记忆与应试',d:'TF',l:'F',r:'T',rv:false,li:null,
+   t:'模考地理少加了2分——',a:'算了——专门跑去找老师显得太小气',b:'立刻拿着卷子找老师——每1分都是对知识掌握程度的客观反馈'},
+  {id:17,c:'memory',cl:'记忆与应试',d:'JP',l:'P',r:'J',rv:false,li:null,
+   t:'背农业地域类型的名词解释时——',a:'用自己的话重新组织——意思对就行，不追求逐字吻合',b:'尽量背到和课本一字不差——"差不多"在阅卷老师那可能等于"零分"'},
+  {id:18,c:'memory',cl:'记忆与应试',d:'SN',l:'S',r:'N',rv:true,li:null,
+   t:'背世界主要国家首都名称时——',a:'靠反复抄写和默写——肌肉记忆比任何技巧都靠得住',b:'靠编口诀和联想——"乌兰巴托在蒙古，乌拉尔山在俄罗斯"——记地名需要想象力'},
+  {id:19,c:'memory',cl:'记忆与应试',d:'JP',l:'J',r:'P',rv:true,li:null,
+   t:'做人口增长模式练习题时，有一类题一直错——',a:'停下死磕这种题型，练透了再往下',b:'先跳过去——说不定做着做着突然就通了，或者等老师讲评'},
+  {id:20,c:'memory',cl:'记忆与应试',d:'EI',l:'I',r:'E',rv:false,li:null,
+   t:'考前那晚——',a:'一个人在家安静翻看整本笔记——一个人、一支笔、一叠纸，效率最高',b:'和三五个同学约图书馆——互相抽查、抢答易错题，集体的节奏里效率最高'},
+
+  // 地图与空间(5)
+  {id:21,c:'spatial',cl:'地图与空间',d:'SN',l:'N',r:'S',rv:false,li:0,
+   t:'拿到一张陌生地图——',a:'先感受它整体的"气质"——山势走向、河流弯曲的韵律、城镇分布的疏密节奏',b:'第一件事是读图例、看比例尺、确认方向——没搞清基本参数等于白看'},
+  {id:22,c:'spatial',cl:'地图与空间',d:'EI',l:'I',r:'E',rv:false,li:2,
+   t:'在地图上规划旅行路线——',a:'沉浸其中自己研究了快一个小时——画了擦、擦了画，反复推敲',b:'立刻拉上同桌——"走这条线怎么样！这里可以拐下去看个峡谷！"——你一句我一句路线就出来了'},
+  {id:23,c:'spatial',cl:'地图与空间',d:'TF',l:'F',r:'T',rv:false,li:null,
+   t:'做等高线判读题时——',a:'把自己代入那个山坡上——脚下是陡坡还是缓坡？站在这里视野能看到多远？',b:'在草稿纸上画出辅助剖面线，标注每条等高线的高程值，用三角尺精确计算坡度'},
+  {id:24,c:'spatial',cl:'地图与空间',d:'SN',l:'N',r:'S',rv:false,li:null,
+   t:'老师让描述长三角城市分布特征——',a:'脱口而出："像串起来的珠子沿长江和海岸线排成一溜"',b:'给出标准答案："以上海为核心等级扩散，沿沪宁沪杭两轴呈之字形延伸"'},
+  {id:25,c:'spatial',cl:'地图与空间',d:'EI',l:'I',r:'E',rv:false,li:null,
+   t:'在脑中构建陌生城市的心理地图时——',a:'依赖自己走过的体验——那个拐角有家奶茶店，右转后梧桐特别高',b:'依赖导航——"朝北走200米左转"比自己乱走高效得多'},
+
+  // 课堂与自学(5)
+  {id:26,c:'classroom',cl:'课堂与自学',d:'TF',l:'F',r:'T',rv:false,li:null,
+   t:'回顾我喜欢地理的原因——',a:'不是老师教得好，而是地理本身就让我好奇这个世界的运行方式',b:'每一个地理现象背后都有严密的因果逻辑，混乱的世界其实可以被理解'},
+  {id:27,c:'classroom',cl:'课堂与自学',d:'EI',l:'I',r:'E',rv:false,li:2,
+   t:'老师提了一个开放性问题——',a:'想好答案后还是等别人先说——确认自己的想法没跑偏再举手',b:'话音刚落就举手——想法没完全成形也可以先说，课堂就是用来碰撞的'},
+  {id:28,c:'classroom',cl:'课堂与自学',d:'JP',l:'P',r:'J',rv:false,li:null,
+   t:'整理地理笔记时——',a:'不一定按章节顺序——想到哪写到哪，跨章节画知识关联图比逐节抄写更有价值',b:'严格按章节顺序来，每节框架格式统一——结构一致，复习时一目了然'},
+  {id:29,c:'classroom',cl:'课堂与自学',d:'TF',l:'F',r:'T',rv:false,li:null,
+   t:'做地理选择题时——',a:'有时候对正确选项有种说不清的直觉——不是严密推理，但就是觉得该选那个',b:'就算直觉指向C，也把A、B、D逐个排除——光靠感觉做选择题不放心'},
+  {id:30,c:'classroom',cl:'课堂与自学',d:'JP',l:'P',r:'J',rv:false,li:null,
+   t:'平时学地理——',a:'不喜欢被考纲框住——那些"非考点但超有趣"的冷知识才是我保持热情的燃料',b:'对照高考大纲逐条确认掌握程度——时间有限，非考点先放，把明确的考点吃透'}
+];
+
+// ====== 打乱顺序 ======
+function shuffle(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r}
+const S=shuffle(Q);
+const CAT={'motivation':'学习动力','understanding':'理解方式','memory':'记忆与应试','spatial':'地图与空间','classroom':'课堂与自学'};
+
+// ====== 状态 ======
+let idx=0,ans={};
+
+function startTest(){
+  document.getElementById('cover-screen').style.display='none';
+  document.getElementById('test-screen').style.display='block';
+  document.getElementById('result-screen').classList.remove('active');
+  idx=0;ans={};renderQ();
+}
+
+function renderQ(){
+  const q=S[idx],c=document.getElementById('question-container');
+  const sel=ans[q.id]!==undefined?ans[q.id]:null;
+  let h='<div class="question-card">';
+  h+=`<div class="q-header"><span class="q-num">第${idx+1}/30题</span><span class="q-cat">${q.cl}</span></div>`;
+  h+=`<div class="q-divider-line"></div>`;
+  if(q.t){h+=`<div class="q-stem">${q.t}</div>`;}
+  h+='<div class="q-statements">';
+  h+=`<div class="q-left">${q.a}</div><div class="q-vs"></div><div class="q-right">${q.b}</div>`;
+  h+='</div>';
+  h+='<div class="scale-row">';
+  for(let i=-3;i<=3;i++){
+    if(i===0)h+=`<div class="scale-neutral${sel===0?' selected':''}" onclick="pick(0)"></div>`;
+    else h+=`<div class="scale-dot${sel===i?' selected':''}" onclick="pick(${i})" data-s="${i}"></div>`;
+  }
+  h+='</div>';
+  h+='<div class="scale-labels"><span>○○○</span><span>○○</span><span>○</span><span>◆</span><span>○</span><span>○○</span><span>○○○</span></div>';
+  h+='</div>';
+  c.innerHTML=h;
+  document.getElementById('prev-btn').disabled=idx===0;
+  const nb=document.getElementById('next-btn');
+  if(idx===29){nb.textContent='查看结果';nb.onclick=showR;}
+  else{nb.textContent='下一题';nb.onclick=nextQ;}
+  document.getElementById('progress-bar').style.width=((idx+1)/30*100).toFixed(1)+'%';
+  document.getElementById('progress-text').textContent=`${idx+1} / 30`;
+  window.scrollTo({top:0,behavior:'smooth'});
+  updateBtn();
+}
+function pick(s){const q=S[idx];ans[q.id]=s;document.querySelectorAll('.scale-dot,.scale-neutral').forEach(e=>e.classList.remove('selected'));if(s===0)document.querySelector('.scale-neutral').classList.add('selected');else{const t=document.querySelector(`.scale-dot[data-s="${s}"]`);if(t)t.classList.add('selected')}updateBtn();}
+function updateBtn(){const nb=document.getElementById('next-btn');nb.classList.toggle('primary',ans[S[idx].id]!==undefined);}
+function nextQ(){if(idx<29){idx++;renderQ();}}
+function prevQ(){if(idx>0){idx--;renderQ();}}
+
+// ====== 计分 ======
+function calc(){
+  let sc={E:0,I:0,S:0,N:0,T:0,F:0,J:0,P:0},lp={0:[],1:[],2:[]};
+  S.forEach(q=>{
+    const raw=ans[q.id];if(raw===undefined)return;
+    let cp=null;if(raw<0)cp=q.l;else if(raw>0)cp=q.r;
+    if(cp)sc[cp]+=Math.abs(raw);
+    if(q.li!==null)lp[q.li].push({cp,dim:q.d});
+  });
+  const type=[
+    sc.E>sc.I?'E':(sc.I>sc.E?'I':(Math.random()>0.5?'E':'I')),
+    sc.S>sc.N?'S':(sc.N>sc.S?'N':(Math.random()>0.5?'S':'N')),
+    sc.T>sc.F?'T':(sc.F>sc.T?'F':(Math.random()>0.5?'T':'F')),
+    sc.J>sc.P?'J':(sc.P>sc.J?'P':(Math.random()>0.5?'J':'P')),
+  ].join('');
+  let lc=0;for(let i=0;i<3;i++){const p=lp[i];if(p.length===2&&p[0].cp&&p[1].cp&&p[0].dim===p[1].dim&&p[0].cp!==p[1].cp)lc++;}
+  let cf='高';if(lc>=3)cf='较低';else if(lc>=2)cf='中等';else if(lc>=1)cf='较高';
+  const ds={EI:{l:'I',r:'E',ls:sc.I,rs:sc.E,ch:type[0]},SN:{l:'N',r:'S',ls:sc.N,rs:sc.S,ch:type[1]},TF:{l:'F',r:'T',ls:sc.F,rs:sc.T,ch:type[2]},JP:{l:'P',r:'J',ls:sc.P,rs:sc.J,ch:type[3]}};
+  return{type,sc,ds,cf,lc};
+}
+
+// ====== 16型解读 ======
+const IP={
+'INTJ':{n:'建筑师',g:'NT 分析家',
+ c:'你的思维像一座精密运转的天文台——安静、独立、永远对准远方。你习惯把零散信息纳入一个内在逻辑框架中推演，享受独处的深度思考胜过喧闹的社交场。',
+ s:'你的系统化思维在地理学习中是一把利器。你能自发地把气候、地形、洋流、人口这些看似零散的知识点编织成一张内在逻辑网。别人在死记硬背"热带雨林气候的分布"，你已经在追问"为什么它一定分布在赤道两侧10°以内"。你学地理不是为了考试，是为了理解这颗星球运转的底层原理。',
+ d:'你会因为一个知识点"道理上想不通"而卡住很久——而考试不会等你。你对"背下来就行不用深究"的应试逻辑有天然的抵触。论述题你写得很深，但死记硬背的填空题你反而丢分。你也容易在小组讨论中沉默——不是没想法，而是还没想好之前不想开口。',
+ a:'① 给自己设一个"允许不理解但先背下来"的专属笔记本，把理解与应试分开管理；② 用思维导图把你的内在体系外化——这是你最高效的复习方式；③ 简答题先列踩分关键词再展开——你深邃的分析在阅卷老师眼里可能是"不踩点的废话"。',
+ m:'你是南极大陆深处的冰芯钻探站——远离人烟、极端纯粹。你从不为游客存在，却为整个地球记录着百万年的气候记忆。懂你的人知道，你心里封存着时间本身。'},
+'INTP':{n:'逻辑学家',g:'NT 分析家',
+ c:'你的大脑是一部永不停机的思想引擎。你对"为什么"有无限饥渴，一个问题刚解决，注意力已跳到下一个更深层的疑问。社交规则对你像一门外语——能学会，但总带着口音。',
+ s:'你是天生的地理理论派。你能把厄尔尼诺从表层水温升高一路追溯到沃克环流减弱再到信风异常——享受在因果链尽头看见真相的快感。你不满足于课本的简化答案，这在综合题和开放性论述上是巨大优势。',
+ d:'你的分析力在考试中并不总是优势——有些题设计的逻辑本来就不严密，你会因为"这题出得有问题"而无意义地较劲。地名、数据、行政区划——纯记忆性内容是你最大的软肋。你也容易因对一个冷门问题（比如"为什么冰岛没有蚊子"）的过度钻研而占用本该复习热考点的时间。',
+ a:'① 接受"有的地理题就是死记题"这个残酷事实；② 把你的好奇心导向考试范围——在高考框架内寻找值得深究的问题；③ 每天花15分钟只背地名和数据，像吃药一样——痛苦但必须吞下去。',
+ m:'你是亚马逊雨林深处一座从未被测绘的支流——顺着对知识的引力自由蜿蜒。每一个河湾都藏着一个新的理论，每一次改道都诞生一个跨学科的想法。你不介意地图上留白，因为未知才是探索的意义。'},
+'ENTJ':{n:'指挥官',g:'NT 分析家',
+ c:'你天生带着"我来带队"的气场。面对混乱你不焦虑而是兴奋——混乱意味着需要有人来制定秩序，而那个人通常就是你。你说话直接、目标明确、不喜欢浪费时间。',
+ s:'你是目标导向的效率型学习者——考什么重点攻什么，不考的先放一边。你善于把庞杂的教材压缩成可执行的复习计划并严格执行。在小组作业中你天然处于组织者位置。选择题和判断题是你得分效率最高的题型。',
+ d:'你对效率的追求有时会跳过一些"看起来没用"但其实是理解基础的知识点——地理这门学科有很多前置知识需要在潜意识中长期浸泡。你也容易在小组讨论中因过强掌控欲而压制那些想法慢但思考深的同学。',
+ a:'① 刻意给自己留出"无目的阅读"的时间——一本关于撒哈拉的旅行文学可能比刷题带来更深的学科直觉；② 在小组讨论中刻意闭嘴30秒——给那些不太敢发言的同学留出空间；③ 答题时注意措辞弹性——有些地理问题本身就存在多种解释。',
+ m:'你是纽约曼哈顿的规划网格——理性、高效、不留模糊地带。有人觉得你缺少蜿蜒小巷的诗意，但如果没有你，数百万人的生活将被混乱吞噬。你用结构创造确定性，在确定性中释放能量。'},
+'ENTP':{n:'辩论家',g:'NT 分析家',
+ c:'你的大脑是一个永不熄灯的思想游乐场。一个想法刚冒出来，相反的想法已经在旁边排队等着上场对峙。你热爱智力交锋——不是为了赢，而是为了试探每种观点的边界。',
+ s:'你的发散思维让地理课变成了一场头脑风暴。老师讲"城市化动力机制"，你脑子里已经在想"那月球基地的城市化动力是什么"——这种跨界想象力让你在开放性试题和地理小论文中展现出惊人的创造力。你在课堂辩论中是绝对的明星。',
+ d:'你对标准答案有一种天生的蔑视，这让你在客观题上反复丢分。思维太快——选择题四个选项你都有话要说，5分钟过去了还在推演。你也容易产生"地理很简单"的错觉——理解了原理，却忽略了那些必须死记的细节。',
+ a:'① 把选择题当"限时游戏"——每题60秒硬上限，训练决断力；② 考试时把发散内容写在草稿纸上，答题卡上只写踩分点；③ 建一个"易混地名/数据错题本"——你讨厌死记硬背，但这个本能让你把讨厌的东西集中在一个地方。',
+ m:'你是东京涩谷那个全世界最繁忙的十字路口——永不静止、充满碰撞、每一秒都在诞生新的可能性。有人觉得你太乱了，但他们不知道，正是在这种混乱的交汇中，世界诞生了最多的灵感。'},
+'INFJ':{n:'提倡者',g:'NF 外交家',
+ c:'你看世界像戴着一副"灵魂滤镜"——总能穿透表象感知到他人的情绪和未说出口的话。你追求深度而非广度，喜欢深刻的连接胜过热闹的泛泛之交。你内心有一个理想世界的蓝图，并悄悄推动现实向它靠近。',
+ s:'你不是在"学"地理，你是在"感受"地理。一张亚马孙雨林被砍伐的对比图能让你的情绪久久不能平复，而这种深度的情感卷入让知识在你脑中留下了鲜明印记。你在人文地理方面有天然优势——你对"人为什么生活在那里"的理解深度远超同龄人。',
+ d:'自然地理中那些冷冰冰的物理原理——气压梯度力、地转偏向力——这些不涉及人的知识让你兴趣缺缺。你会因对某个议题（如气候难民）产生太深的情感投入而分不清"我认为应该怎样"和"题目问的是什么"。论述题容易刹不住车——一段感人至深的文字可能只值1分。',
+ a:'① 把自然地理原理"拟人化"——把冷锋想象成脾气暴躁的入侵者，把信风想象成勤劳的信使；② 练习踩分点速写——写论述题前先列关键词再展开，用框架约束你的深情；③ 不是每张环境破坏照片都需要你全情投入，学会适度的情感隔离。',
+ m:'你是挪威峡湾深处的一座灯塔——孤悬于文明与荒野之间，用微弱的光穿透北极圈漫长的极夜。你的温暖是冷的，冷得像雪夜里的篝火——不是为了热闹，是为了活着。'},
+'INFP':{n:'调停者',g:'NF 外交家',
+ c:'你活在一个由价值、意义和美感构建的内在世界里，这里比外面的世界更真实。你做决定不是靠逻辑推演，而是扪心自问"这符合我是谁吗"。你渴望被理解，又害怕在浅薄中被误读。',
+ s:'你对地理有天然的亲近——不是因为是考试科目，而是因为它向你展示了这个世界的辽阔与诗意。你能在地图上对着一个从未去过的小镇发呆很久。你的论述题常常能写出"数据之外的东西"——一段关于人与土地关系的洞察，恰好击中阅卷老师内心的柔软处。',
+ d:'自然地理中高度抽象的物理机制（比如"为什么副高是下沉气流"）是你的第一道坎——它们缺乏故事、缺乏情感。你的执行力是最大短板——满脑子想法和热情，但考前才发现还没系统复习。你也容易把一次地理考试失败内化为"我不适合学地理"。',
+ a:'① 为自己建立一本"地理日记"——每天写一段当天学到的地理知识点感想；② 找一个地理学习搭子——你需要外部动力帮你把想法转化为行动；③ 把自然地理原理编成故事——"气压带风带"是地球上最壮观的旅行团，想象你是一片空气跟着它们环游世界。',
+ m:'你是冰岛荒原上那座伫立百年的小教堂——外表朴素到几乎被苔原吞没，内里却回荡着钟声般悠远的回响。你的世界地图不是由经纬线标记的，而是由"这里让我安宁"和"那里我曾心碎"编织而成的私人情感坐标系。'},
+'ENFJ':{n:'主人公',g:'NF 外交家',
+ c:'你是天生的引领者——不是靠命令和权威，而是靠对他人的真诚关怀和对未来的热情描绘。你有一种特殊的磁场，走到哪里都能让人感到被看见、被重视。',
+ s:'你在讨论式地理课堂上是绝对的核心。你对他人观点的敏锐感知力让你能迅速抓住别人发言中的闪光点。你组织地理学习小组的能力无人能及——知道怎么分配任务、怎么激励掉队成员。你的人文地理答卷经常充满人道主义关怀视角。',
+ d:'你太在意小组里每个人的感受了——有时为了照顾进度慢的同学而拖慢整体节奏。做选择题时容易"想太多"——替每一个错误选项找合理化理由，然后成功把自己的判断搞混。你也容易在帮别人讲解中忽略了自己的复习。',
+ a:'① 学习有边界的助人——把给自己的复习时间神圣化；② 做选择题先按直觉选，做完有时间再回头斟酌——你的第一直觉往往比你纠结后的选择更准确；③ 每天给自己安排20分钟"细节扫盲时间"——你擅长宏观把握，但地理考试需要细节。',
+ m:'你是加勒比海上一个温暖的海湾——天然为接纳航船而存在。你的温暖不是刻意表演的，是热带洋流带来的自然体温。只是偶尔需要意识到：港湾也需要退潮的时刻，来晾干自己的礁石。'},
+'ENFP':{n:'竞选者',g:'NF 外交家',
+ c:'你对世界有一种永不满足的好奇心——下一个国家、下一张地图、下一个从未听说过的地理奇观，每个"下一个"都可能是改变你世界观的契机。你的热情像野火，瞬间点燃、迅速蔓延。',
+ s:'你的好奇心是你最大的燃料。地理课上任何一个"有趣的冷知识"都能让你课后花一整晚在B站和YouTube上寻找相关纪录片。你不是在背书，你是在收集世界各地的奇妙故事。这让你的论述题总是充满了鲜活的案例，在课堂之外积累了远超考试范围的知识储备。',
+ d:'你对"有趣"的依赖太强了。当教材出现确实重要但极度枯燥的内容——铁路干线网、行政区划简称、矿产资源分布——你的注意力会自动关闭。复习节奏完全被兴趣牵着走，导致知识体系里有诡异的断层：知道马达加斯加猴面包树大道的最佳观赏季节，但不知道京九线经过哪些省。',
+ a:'① 把枯燥内容游戏化——把铁路干线画成地铁线路图，给每条干线起个昵称；② 每次复习同一章时换一种方式——画图、做表格、录一段音频自己讲给自己听；③ 考前冲刺找一个J型学习搭子——你需要一个帮你把灵感翻译成计划的人。',
+ m:'你是一年一度的季风——带着印度洋的水汽翻山越岭而来。你永远在路上，在流动，在寻找下一个值得滋润的角落。被你灌溉过的每一片土地，都因为你短暂而热烈的造访，开出了本来不会开的花。'},
+'ISTJ':{n:'物流师',g:'SJ 守护者',
+ c:'你是一本活着的操作手册——凡事有流程、有依据、有记录。你相信事实胜于雄辩，相信经过验证的方法胜过灵光一闪的创意。承诺对你来说不是随便一句话——说了要做的，就一定会做。',
+ s:'你的地理笔记是全班的典范——字迹工整、图表规范、重点用不同颜色标签分类。你对地名、数据、行政区的记忆力远超同龄人。你的客观题得分率极高，因为每个易混淆的知识点你都做了清晰的对比表格。你是地理老师最放心的那种学生。',
+ d:'遇到开放式论述题需要自由发挥时，你会因"没有标准模板可依"而焦虑。你的答案规整但缺少让阅卷老师眼前一亮的独特视角。你也容易对新的学习方法产生抗拒——"去年就是这样复习的，考得也不错，为什么要换"。',
+ a:'① 确保踩分点齐全后，每道论述题刻意加一句"标准答案之外的自己的观察"；② 尝试用不同形式整理同一章知识——打破对单一方式的依赖；③ 每周给自己一个"为什么"时间，专门追问那些你背得滚瓜烂熟的知识背后的原因。',
+ m:'你是瑞士的火车时刻表——精确、可靠、每一个衔接都经过严密计算。在一个充满不确定性的时代，一个人稳定如钟表，本身就是最深沉的诗。'},
+'ISFJ':{n:'守卫者',g:'SJ 守护者',
+ c:'你的关怀是具体的、琐碎的、不求回报的——你会记住每个同学的薄弱环节，考前默默把整理好的笔记分享给需要的人。你不喜欢聚光灯，你用一件件不起眼的小事构筑身边人的安全感。',
+ s:'你的地理学习是踏实而稳健的积累型。不追求速成，相信每一天认认真真消化一小块知识，最终它们会自然连接。你的地理笔记本可能是全班最详细、最有温度的一本。填图题和地名默写你很少丢分——那些知识已经在反复描摹中刻入了肌肉记忆。',
+ d:'你过度在意表现——一次模考失利会在心里盘桓很久，影响接下来几天的状态。你也太容易答应帮别人——同桌笔记没写完你帮补、小组PPT你一个人扛——最后自己的复习时间被挤占了。面对需要批判性思考的议题，你倾向于选了一个立场后不太愿意质疑自己。',
+ a:'① 练习说"我需要先处理我自己的复习"——这不是自私；② 把一次考试放在更长的时间坐标里看——一次失利不等于你不行；③ 每周拿一节课时间，不看笔记不翻课本，在脑中默想一整章的知识结构——你需要"跳出来看"的高度。',
+ m:'你是一口藏在村庄深处的水井——不挂招牌、不收门票，不分昼夜地供给清冽的井水。你看到口渴的人路过，就自然递上水瓢——不是因为你被要求这样做，而是因为你就是这样的人。'},
+'ESTJ':{n:'总经理',g:'SJ 守护者',
+ c:'你的字典里没有"差不多"——标准就是标准，流程就是流程。你天生知道怎样把一群人组织成高效的机器，并且在驾驶座上有一种理所当然的自在。',
+ s:'你是地理应试的顶尖高手。你能把一整年的课程拆解成可量化、可执行的复习计划并雷打不动地执行。你的地理错题本系统严谨——按章节分类、标注错误类型、附上避坑指南。你在小组地理汇报中天然担任组长——PPT结构清晰、时间控制精准。',
+ d:'你对效率的追求可能跳过地理学习中那些重要的"慢过程"——有些地理直觉需要在大量无目的阅读中慢慢沉淀，而你给每件事都设了截止时间。在小组讨论中有时太强势——你提出的方案通常是对的，但表达方式让其他人不敢提不同意见。',
+ a:'① 每月给自己一次"无目的地理探索"——纯粹因为好奇去研究一个地理话题，不带考试目的；② 在小组讨论中刻意最后一个发言；③ 偶尔停下来问自己"我做这些是为了什么"——保持对地理学科的热爱比任何一次考试成绩都重要。',
+ m:'你是古罗马人修筑的直道——不绕弯、不妥协，横跨整个帝国。你不关心沿途风景是否诗意，你关心的是这条路在暴雨中能不能不被冲垮。在混乱的时代，一条笔直的路本身就是文明的脊梁。'},
+'ESFJ':{n:'执政官',g:'SJ 守护者',
+ c:'你是一个学习社区的天然编织者——你知道谁最近在哪个知识点上卡住了、谁需要被拉一把。你不追求成为最耀眼的那一个，却不自觉地站在了凝聚者的位置上。',
+ s:'你在地理学习小组中的价值不是提供最正确的答案，而是创造最好的学习氛围。你组织的互考互背环节让每个人都不敢偷懒但又不感到压力太大。你对知识的掌握是扎实而面面俱到的——没有明显短板，这让你的考试成绩非常稳定。',
+ d:'你太依赖学习小组了——没有人和你一起复习时效率明显下降。你也容易在小组中因过于关注别人需求而忽略自己——花了很多时间给听不懂的同学反复讲，自己那章还没复习完。做选择题时你的从众倾向会让你选了之后观察别人答案，然后怀疑自己。',
+ a:'① 训练自己独立完成一整套地理卷——不讨论不对答案不观察别人反应；② 把助人时间框定在固定"辅导时段"内；③ 你的稳定是你的财富——不要因一两次波动就怀疑自己一贯有效的学习方法。',
+ m:'你是小镇中心的广场——有长椅、有喷泉、有树荫，是所有人自然汇聚的地方。你不住在任何一幢房子里，却比任何居民都更了解这个小镇的脉搏。你是那种不在攻略里却在回忆深处的地方。'},
+'ISTP':{n:'鉴赏家',g:'SP 探索家',
+ c:'你的双手是你理解世界最诚实的器官。你不沉迷于理论辩论，你更喜欢亲手操作——画一张地图、做一个地形模型、在Google Earth上飞越一条峡谷。你沉默、独立、在考试中出奇冷静。',
+ s:'你的空间直觉在地理学习中发挥得淋漓尽致。等高线对别人是一场噩梦，对你却像读一本熟悉的漫画——每一条曲线都在你脑内自动生成立体地形。你在地理实验和模型制作中展现出极强的天赋。做选择题时你有一种近乎本能的空间判断力——未必能说出理由，但判断往往是正确的。',
+ d:'你的理论知识是短板——你画得出一张完美的冷锋示意图，但当题目要求用地理术语描述冷锋过境的天气变化时，你写出来的东西可能过于简略而丢分。你对长篇论述题有天然的厌倦——"明明一张图能说清楚的事为什么要写500字"。',
+ a:'① 把做地图题的"手感"翻译成文字——每画完一张图刻意用书面语言描述你为什么这样画；② 把论述题当作"给一个地理白痴做讲解"——不需要华丽文章，只需要让对方听懂；③ 找一个擅长理论框架的互补搭子，帮你把零散直觉组织成标准答案。',
+ m:'你是科罗拉多大峡谷——不是用辩论形成的，是被科罗拉多河用六百万年静静冲刷出来的。你的深沉不是沉思出来的，是行动出来的。每一层岩壁都是一次"做过了"的记录。你不需要说服任何人，你只需站定——所有人就都懂了。'},
+'ISFP':{n:'探险家',g:'SP 探索家',
+ c:'你活在一个由色彩、声音和触感构成的感官世界里。一张夕阳下梯田的照片可以让你盯着看很久。你从不把自己的审美强加给任何人，但你地理笔记里随手画的那些小插图，往往是全班最打动人的作品。',
+ s:'你对地理图像的感知极为敏锐——一张景观照片、一幅手绘地图、一张卫星图，你的眼睛能捕捉到别人忽视的细节。你的地理绘图作业几乎每次都是优秀——不是因为技术最精准，而是图中透着对这片土地的温柔理解。你对"地方感"有天然的直觉。',
+ d:'你对理论框架的抗拒是最大障碍。你知道"这个地方让你觉得很宁静"，但你很难把这种感受翻译成"该地区具有较低的人口密度和高植被覆盖率"。你也不擅长长期学习计划——地理复习更像随性的旅程而不是系统的备战。考试是限时有标准答案的，而你的学习方式是自由的、没有标准答案的。',
+ a:'① 每次画完一张漂亮地图后，在旁边标注三个你从中学到的知识点；② 制作"感官记忆卡"——正面是景观照片，背面是三个必背要点；③ 找一个有明确时间规划能力的同伴帮你排日程。',
+ m:'你是京都岚山的那片竹林——没有争抢阳光，只是安静地向上生长。风来时沙沙作响，雨落时翠绿欲滴。你不说话，但每个穿过竹林的人都放慢了脚步。因为有些地方不需要解说，光是站在那里，就已经赢了。'},
+'ESTP':{n:'企业家',g:'SP 探索家',
+ c:'你是行动派中的行动派。别人还在纠结这道题选B还是选C，你已经选好去做下一题了。你对"理论"几乎天然免疫——你只相信做出来的结果。你有一种充满野性的自信。',
+ s:'你的临场反应力在地理考试中让你占尽优势——不会在一道题上卡太久，做不出来就先跳过。这种果断让你很少出现交卷铃响还没答完的情况。你在野外地理实践和实验操作中是天然领导者——别人还在看说明书，你已经动手试了。你很难迷路，等高线在你眼里像三维立体图。',
+ d:'你的冲动会在考试中付出代价——选了B后没耐心再看A和C，结果B恰好是陷阱。你对"太理论"的内容容易失去耐心。你也容易低估地理的积累性——想靠考前突击装下一学期的东西，但地理不是靠临时抱佛脚能拿高分的科目。',
+ a:'① 做选择题时训练排除法——即使凭直觉选出了答案，也花30秒确认其他三个为什么错；② 用Google Earth飞过正在学的区域，在立体地形上感受课堂里讲的概念；③ 每天给自己设"耐心配额"——安静坐下来啃完一个不感兴趣但确实重要的理论点。',
+ m:'你是火山口的熔岩湖——永远在沸腾、翻滚、溢出、重塑。没有人能预测你下一秒的方向，包括你自己。看你在不断的爆炸与冷却中，一遍遍重新定义脚下的地貌。'},
+'ESFP':{n:'表演者',g:'SP 探索家',
+ c:'你是把地理课堂过成一出舞台剧的人——你天然享受在学习和社交中释放能量。你对环境的感知是立刻的、全身心的：一张震撼的地理照片能让你当堂叫出声来。你是课堂上的气氛组、小组讨论里的快乐源泉。',
+ s:'你的热情和感染力让地理学习变成了一场欢乐的冒险。你能把一个枯燥的"城市功能分区"讲成一段生动的小故事，让周围的同学都听得津津有味。你对地理多媒体素材的敏感度极高——总能找到让知识变鲜活的途径。在小组汇报和课堂展示中展现出极强的临场表现力。',
+ d:'你对"有趣"之外的内容有近乎生理性的排斥——矿产资源分布表、铁路干线编号、人口统计年鉴——这些东西在你眼里是地理的反义词。注意力容易被新鲜事物吸引——计划复习"气候变化"，刷到一个挪威极光的视频就回不来了。答题时容易"写着写着飘了"。',
+ a:'① 把你的表演天赋用来"演"枯燥知识——把煤矿分布编成rap，把铁路干线画成地铁图贴墙上；② 用番茄钟管理好奇心漂移——25分钟专注复习，5分钟随意探索；③ 答题之前先列踩分关键词——发挥文采之前先确保踩中所有得分点。',
+ m:'你是巴西里约狂欢节——色彩喷薄到不讲道理，音乐震动每一寸空气。你的使命不是被人理解，而是被人感受。在那个通宵燃烧过后的清晨，所有参与者都会在回家的路上想：活着真好。'}
+};
+
+// ====== 结果展示 ======
+function showR(){
+  const ua=S.filter(q=>ans[q.id]===undefined);
+  if(ua.length>0){if(!confirm(`还有${ua.length}道题未答，确定查看结果吗？`))return;ua.forEach(q=>{ans[q.id]=0;});}
+  const r=calc();
+  document.getElementById('test-screen').style.display='none';
+  const rs=document.getElementById('result-screen');rs.classList.add('active');
+  const ip=IP[r.type];
+  let h='';
+  h+='<div class="result-header">';
+  h+=`<div class="result-type-badge">${r.type}</div>`;
+  h+=`<div class="result-type-name">${ip.n} · ${ip.g}</div>`;
+  h+=`<div class="result-confidence">可信度：${r.cf}</div>`;
+  h+='</div>';
+
+  // 维度条
+  h+='<div class="dim-card">';
+  ['EI','SN','TF','JP'].forEach(d=>{
+    const dd=r.ds[d];const t=dd.ls+dd.rs;const lp=t>0?Math.round(dd.ls/t*100):50;
+    h+='<div class="dim-row">';
+    h+=`<span class="dim-label-l" style="font-weight:${dd.ch===dd.l?'700':'400'}">${dd.l}</span>`;
+    h+='<div class="dim-bar-wrap">';
+    h+=`<div class="dim-bar-left" style="width:${Math.max(lp,3)}%;"></div>`;
+    h+=`<div class="dim-bar-right" style="width:${Math.max(100-lp,3)}%;"></div>`;
+    h+=`<div class="dim-marker" style="left:${lp}%;"></div>`;
+    h+='</div>';
+    h+=`<span class="dim-label-r" style="font-weight:${dd.ch===dd.r?'700':'400'}">${dd.r}</span>`;
+    h+='</div>';
+  });
+  h+='</div>';
+
+  // 解读卡片
+  h+='<div class="interp-card"><h3>人格核心</h3><p>'+ip.c+'</p></div>';
+  h+='<div class="interp-card"><h3>地理学习优势</h3><p>'+ip.s+'</p></div>';
+  h+='<div class="interp-card"><h3>常见地理学习困难</h3><p>'+ip.d+'</p></div>';
+  h+='<div class="interp-card"><h3>针对性学习建议</h3><p>'+ip.a+'</p></div>';
+  h+='<div class="geo-card"><div class="geo-label">地理人格画像</div><p>'+ip.m+'</p></div>';
+  h+='<div class="restart-btn"><button onclick="restartTest()">重新测试</button></div>';
+
+  rs.innerHTML=h;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function restartTest(){
+  document.getElementById('test-screen').style.display='block';
+  document.getElementById('result-screen').classList.remove('active');
+  document.getElementById('cover-screen').style.display='none';
+  idx=0;ans={};renderQ();
+}
+</script>
+</body>
+</html>
